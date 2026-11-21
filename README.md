@@ -1,6 +1,6 @@
 # Observation geometry in a single-bath PRE / OU model
 
-Rotate the observation axis and watch the two poles of the hidden coordinate move across the complex plane. The adjacent plot shows the corresponding impulse response in time. The bath and the full-system poles stay fixed throughout the rotation.
+Rotate the observation axis to compare the Laplace poles, the hidden impulse response, and the memory kernel acting on the observed velocity. All three plots share one angle. The bath and the full-system poles stay fixed as the hidden poles move.
 
 ## Run locally
 
@@ -12,8 +12,8 @@ python3 run.py
 
 On Windows, use `py run.py`. Open the local URL printed in the terminal. The first run downloads the dependencies into a project-local environment. Later runs reuse it.
 
-![Hidden poles in the complex plane and their causal impulse responses at five observation angles](docs/benchmark-overview.png)
+![Laplace poles, hidden Green functions, and velocity memory kernels for a single bath at selected observation angles](docs/benchmark-overview.png)
 
-**Try the critical angle.** At 24.27° the poles are still distinct and real. Select the exact critical preset (≈24.4698°) to see them coincide. At 90° the hidden impulse response is sin t and the velocity memory kernel is cos t.
+**Try the endpoints.** At 0° the velocity memory kernel is $e^{-t}$. At 90° it is $\cos t$, while the hidden impulse response is $\sin t$. Select the exact critical angle (≈24.4698°) to see the two hidden poles coincide.
 
 [Model and derivation](docs/mathematics.md) · [Numerical checks](docs/validation.md)

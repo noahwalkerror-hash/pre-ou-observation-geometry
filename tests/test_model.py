@@ -33,7 +33,7 @@ from pre_ou.model import (
 )
 
 
-ANGLES = [0.0, 0.001, 12.0, 24.27, CRITICAL_DEG - 1e-7,
+ANGLES = [0.0, 0.001, 12.0, CRITICAL_DEG - 1e-7,
           CRITICAL_DEG, CRITICAL_DEG + 1e-7, 45.0, 89.999, 90.0]
 
 
@@ -59,12 +59,12 @@ def test_exact_critical_angle_and_discriminant():
     assert CRITICAL_DEG == pytest.approx(expected, abs=1e-13)
     assert CRITICAL_DEG == pytest.approx(24.46980052070219, abs=1e-12)
     assert abs(parameters(CRITICAL_DEG).discriminant) < 2e-15
-    assert parameters(24.27).discriminant > 0
-    assert parameters(24.27).regime == "overdamped"
+    assert parameters(CRITICAL_DEG - 1e-7).discriminant > 0
+    assert parameters(CRITICAL_DEG + 1e-7).discriminant < 0
 
 
 @pytest.mark.parametrize("theta,regime", [
-    (0.0, "marginal"), (12.0, "overdamped"), (24.27, "overdamped"),
+    (0.0, "marginal"), (12.0, "overdamped"),
     (CRITICAL_DEG - 1e-7, "overdamped"),
     (CRITICAL_DEG, "critical"),
     (CRITICAL_DEG + 1e-7, "underdamped"),
@@ -158,6 +158,12 @@ def test_endpoint_green_and_velocity_memory_limits():
     assert_allclose(coordinate_memory(times, 90), -np.sin(times), atol=2e-15)
 
 
+def test_velocity_memory_preserves_the_ou_tail():
+    times = np.array([40.0, 80.0, 100.0])
+    assert_allclose(velocity_memory(times, 0), np.exp(-times), rtol=2e-14, atol=0)
+    assert_allclose(velocity_memory(-times, 0), 0.0, rtol=0, atol=0)
+
+
 @pytest.mark.parametrize("theta", [0.0, 1e-9, 0.001, CRITICAL_DEG, 45.0, 90.0])
 def test_large_time_and_small_time_stability(theta):
     times = np.array([0.0, 1e-15, 1e-10, 1.0, 1e3, 1e6])
@@ -191,7 +197,7 @@ def test_causal_impulse_jump_conditions():
         assert green_derivative(-1e-15, theta) == 0
 
 
-@pytest.mark.parametrize("theta", [0, 12, 24.27, CRITICAL_DEG, 45, 90])
+@pytest.mark.parametrize("theta", [0, 12, CRITICAL_DEG, 45, 90])
 def test_laplace_transform_by_quadrature(theta):
     c, s = independent_trig(theta)
     z = 1.7

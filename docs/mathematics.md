@@ -32,18 +32,28 @@ F_\theta=-\tfrac12 XY=\tfrac{sc}{2}(H^2-Q^2)+\tfrac{s^2-c^2}{2}QH .
 
 The same rotation gives $\mathcal R_\theta=(s\dot Q+c\dot H)^2/2$ and $\mathbf f_\theta=\sigma(s,c)^T\xi$. Both components share one scalar noise source. For unit white noise, the rank-one spatial covariance gives $\sigma^2\mathbf b\mathbf b^T\delta(t-t')$ with $\mathbf b=(s,c)^T$.
 
-## Poles and the hidden impulse response
+## Rotated operator
 
-In the $(Q,H)$ basis the mechanical operator becomes
+Rows and columns follow the order $(Q,H)$. The entries $D_{ij}$ below all refer to the rotated basis.
 
 ```math
 D_\theta(z)=R_\theta
-\begin{pmatrix}z^2+1&-z\\z&z^2+z\end{pmatrix}R_\theta^T
+\begin{pmatrix}z^2+1&-z\\z&z^2+z\end{pmatrix} R_\theta^T
+=\begin{pmatrix}D_{QQ}&D_{QH}\\D_{HQ}&D_{HH}\end{pmatrix}
 =\begin{pmatrix}
 z^2+s^2z+c^2 & (sc-1)z-sc\\
 (sc+1)z-sc & z^2+c^2z+s^2
 \end{pmatrix}.
 ```
+
+The diagonal difference is $D_{QQ}-D_{HH}=(c^2-s^2)(1-z)$. Eliminating $H$ gives the scalar Schur complement acting on $Q$,
+
+```math
+D_{\rm eff}=D_{QQ}-D_{QH}D_{HH}^{-1}D_{HQ}
+=\frac{\det D_\theta}{D_{HH}}.
+```
+
+## Poles and the hidden impulse response
 
 The hidden block is $h(z)=D_{HH}=z^2+c^2z+s^2$. The poles of $1/h$ are $p_\pm=-\alpha\pm\sqrt{\Delta}/2$, with $\alpha=c^2/2$ and $\Delta=c^4-4s^2$. The full system has the same four characteristic roots at every angle because $\det D_\theta=z(z^3+z^2+2z+1)$.
 
@@ -57,13 +67,13 @@ e^{-\alpha t}\sin(\beta t)/\beta,\quad \beta=\sqrt{-\Delta}/2, & \Delta<0 .
 \end{cases}
 ```
 
-The exact critical angle is $\theta_c=\arcsin(\sqrt 2-1)\approx24.46980052^\circ$ and $\alpha=\sqrt 2-1$ there. At $24.27^\circ$, $\Delta\approx0.01483566$ and the poles are distinct and real. At $0^\circ$ the poles are $0,-1$ and $G(t)=1-e^{-t}$. At $90^\circ$ they are $\pm i$ and $G(t)=\sin t$.
+The exact critical angle is $\theta_c=\arcsin(\sqrt 2-1)\approx24.46980052^\circ$ and $\alpha=\sqrt 2-1$ there. At $0^\circ$ the poles are $0,-1$ and $G(t)=1-e^{-t}$. At $90^\circ$ they are $\pm i$ and $G(t)=\sin t$.
 
 For stable evaluation near the double pole, the code uses $t e^{p_+t}\operatorname{exprel}(-\sqrt{\Delta}\,t)$ on the overdamped side, where $\operatorname{exprel}(x)=(e^x-1)/x$ with limit 1. On the underdamped side it evaluates $\sin(\beta t)/\beta$ with a normalized sinc. The implementation sets the endpoint coefficients exactly and treats discriminants within eight double-precision machine epsilons of zero as roundoff.
 
 ## Memory after eliminating the hidden coordinate
 
-Eliminating $H$ gives the scalar operator $D_{\rm eff}=D_{QQ}-D_{QH}D_{HQ}/h$. Two ways to write it lead to two useful kernels.
+The memory plot shows the velocity feedback kernel $\Gamma_{\rm fb}$. The form of the Schur complement depends on whether the convolution acts on $Q$ or $\dot Q$.
 
 **Coordinate memory.** Let $u=sc$, $m=1-u^2$, $A=2u^2-mc^2$ and $B=-u^2-ms^2$. Polynomial division gives
 

@@ -88,6 +88,13 @@ def test_euler_lagrange_with_single_bath_equals_rotated_operator(symbolic_model,
     assert_symbolic_zero(obtained - explicit)
 
 
+def test_diagonal_block_difference(symbolic_model):
+    m = symbolic_model
+    rotated = m["rotation"] * m["original_operator"] * m["rotation"].T
+    expected = (m["c"]**2 - m["s"]**2) * (1 - m["z"])
+    assert_symbolic_zero(rotated[0, 0] - rotated[1, 1] - expected)
+
+
 def test_boundary_term_does_not_change_euler_lagrange_rows(symbolic_model):
     m = symbolic_model
     derivative = m["time_derivative"](m["boundary"])

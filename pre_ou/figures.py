@@ -71,24 +71,27 @@ def green_figure(theta_deg: float, times: np.ndarray, *, show_derivative: bool =
         ))
     fig.add_hline(y=0, line_color="#BBC8D8", line_width=1)
     fig.update_xaxes(title_text="Dimensionless time t", range=[times[0], times[-1]])
-    fig.update_yaxes(title_text="Causal hidden response")
+    fig.update_yaxes(title_text="Gθ(t)")
     return _style(fig)
 
 
 def memory_figure(theta_deg: float, times: np.ndarray, *, compare_velocity: bool = False) -> go.Figure:
     fig = go.Figure(go.Scatter(
-        x=times, y=coordinate_memory(times, theta_deg), mode="lines", name="KQ,reg(t)",
-        line=dict(color=GREEN, width=2.5), hovertemplate="t=%{x:.5g}<br>Kreg=%{y:.7g}<extra></extra>",
+        x=times, y=velocity_memory(times, theta_deg), mode="lines", name="Velocity memory",
+        line=dict(color=GREEN, width=3), hovertemplate="t=%{x:.5g}<br>Γfb=%{y:.7g}<extra></extra>",
     ))
     if compare_velocity:
         fig.add_trace(go.Scatter(
-            x=times, y=velocity_memory(times, theta_deg), mode="lines", name="Γfeedback(t) · velocity",
+            x=times, y=coordinate_memory(times, theta_deg), mode="lines", name="Coordinate memory",
             line=dict(color=RED, width=2, dash="dash"),
+            hovertemplate="t=%{x:.5g}<br>Kreg=%{y:.7g}<extra></extra>",
         ))
         fig.add_trace(go.Scatter(
-            x=times, y=green(times, theta_deg), mode="lines", name="Gθ(t) · hidden response",
+            x=times, y=green(times, theta_deg), mode="lines", name="Hidden G",
             line=dict(color=BLUE, width=2, dash="dot"),
+            hovertemplate="t=%{x:.5g}<br>G=%{y:.7g}<extra></extra>",
         ))
-    fig.update_xaxes(title_text="Dimensionless time t")
-    fig.update_yaxes(title_text="Kernel / response value")
-    return _style(fig, height=320)
+    fig.add_hline(y=0, line_color="#BBC8D8", line_width=1)
+    fig.update_xaxes(title_text="Dimensionless time t", range=[times[0], times[-1]])
+    fig.update_yaxes(title_text="Kernel / response" if compare_velocity else "Γfb(t)")
+    return _style(fig)

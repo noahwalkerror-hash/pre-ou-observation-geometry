@@ -30,8 +30,7 @@ class Parameters:
 def parameters(theta_deg: float) -> Parameters:
     """Return coefficients of h(z)=z²+gamma*z+kappa.
 
-    Only machine-roundoff-sized discriminants are snapped to a double root;
-    a nearby angle such as 24.27 degrees remains strictly overdamped.
+    Discriminants within the roundoff tolerance are treated as a double root.
     Endpoints are set exactly to preserve the zero pole and undamped limit.
     """
     theta_deg = float(theta_deg)
@@ -160,7 +159,13 @@ def velocity_memory(t, theta_deg: float):
     moving zQ into Qdot requires an initial-slip correction.
     """
     p = parameters(theta_deg)
-    times, _ = _times(t)
+    times, positive = _times(t)
+    # At zero angle the general formula subtracts terms of order one and
+    # can erase the exponential tail. Use both endpoint limits directly.
+    if p.theta_deg == 0.0:
+        return np.where(times >= 0.0, np.exp(-positive), 0.0)
+    if p.theta_deg == 90.0:
+        return np.where(times >= 0.0, np.cos(positive), 0.0)
     g, gd = _response(t, theta_deg)
     value = -p.gamma + (1.0 + p.gamma**2) * gd + p.gamma * (1.0 + p.kappa) * g
     return np.where(times >= 0, value, 0.0)
