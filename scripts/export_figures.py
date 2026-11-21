@@ -7,58 +7,50 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from pre_ou.model import (  # noqa: E402
-    CRITICAL_DEG, full_system_poles, green, hidden_poles, velocity_memory,
+    CRITICAL_DEG, full_system_poles, green, green_derivative, hidden_poles, velocity_memory,
 )
 
 
 def plot_overview(output):
-    t = np.linspace(0, 15, 1201)
-    cases = [
-        (0.0, "0°", "#955523", ":", "o"),
-        (CRITICAL_DEG, r"$\theta_c$ ≈ 24.4698°", "#12618b", "-", "D"),
-        (45.0, "45°", "#168167", "--", "s"),
-        (90.0, "90°", "#8b4283", "-.", "^"),
-    ]
-    fig, (poles_ax, green_ax, kernel_ax) = plt.subplots(
-        1, 3, figsize=(13, 4.6), layout="constrained",
-        gridspec_kw={"width_ratios": [0.87, 1, 1]},
+    theta = 45.0
+    t = np.linspace(0, 20, 1201)
+    fig, (poles_ax, response_ax) = plt.subplots(
+        1, 2, figsize=(10.5, 4.8), layout="constrained",
+        gridspec_kw={"width_ratios": [1, 1.45]},
     )
     angles = np.sort(np.r_[np.linspace(0, 90, 1201), CRITICAL_DEG])
-    roots = np.array([hidden_poles(angle) for angle in angles])
-    for branch in roots.T:
-        poles_ax.plot(branch.real, branch.imag, color="#b9c4cb", lw=1.7, zorder=1)
-
-    legend = []
-    for angle, label, color, style, marker in cases:
-        roots = hidden_poles(angle)
-        poles_ax.scatter(roots.real, roots.imag, marker=marker, s=70,
-                         facecolor="white", edgecolor=color, linewidth=2, zorder=3)
-        green_ax.plot(t, green(t, angle), color=color, ls=style, lw=2)
-        kernel_ax.plot(t, velocity_memory(t, angle), color=color, ls=style, lw=2)
-        legend.append(Line2D([], [], label=label, color=color, ls=style, lw=2,
-                             marker=marker, markerfacecolor="white"))
-
+    locus = np.array([hidden_poles(angle) for angle in angles])
+    for index, branch in enumerate(locus.T):
+        poles_ax.plot(branch.real, branch.imag, color="#9aabb6", lw=2,
+                      label="Hidden pole locus" if index == 0 else None)
+    poles = hidden_poles(theta)
+    poles_ax.scatter(poles.real, poles.imag, color="#1761b8", s=56, zorder=3,
+                     label="Hidden poles at 45°")
     fixed = full_system_poles()
-    poles_ax.scatter(fixed.real, fixed.imag, marker="x", color="#232d38", s=40, zorder=4)
-    legend.append(Line2D([], [], label="Full-system poles", marker="x",
-                         markersize=7, ls="none", color="#232d38"))
+    poles_ax.scatter(fixed.real, fixed.imag, color="#c64e43", marker="x", s=55,
+                     linewidth=2, zorder=3, label="Full-system poles")
     poles_ax.set(title="Laplace poles", xlabel=r"Re $z$", ylabel=r"Im $z$",
-                 xlim=(-1.3, 0.3), ylim=(-1.5, 1.5))
+                 xlim=(-1.1, 0.15), ylim=(-1.5, 1.5))
     poles_ax.set_aspect("equal")
     poles_ax.set_xticks([-1, -0.5, 0])
-    green_ax.set(title="Hidden Green function", ylabel=r"$G_\theta(t)$")
-    kernel_ax.set(title="Velocity memory kernel", ylabel=r"$\Gamma_{\rm fb}(t)$")
-    for ax in [green_ax, kernel_ax]:
-        ax.set(xlabel="Dimensionless time $t$", xlim=(0, t[-1]), ylim=(-1.1, 1.1))
-    for ax in [poles_ax, green_ax, kernel_ax]:
+
+    response_ax.plot(t, green(t, theta), color="#1761b8", lw=2.4,
+                     label=r"Green function $G$")
+    response_ax.plot(t, velocity_memory(t, theta), color="#16836b", lw=2.4, ls="--",
+                     label=r"Memory kernel $\Gamma_{\rm fb}$")
+    response_ax.plot(t, green_derivative(t, theta), color="#c64e43", lw=2.4, ls=":",
+                     label=r"$dG/dt$")
+    response_ax.set(title="Time response at 45°", xlabel="Dimensionless time $t$",
+                    ylabel="Amplitude", xlim=(0, t[-1]))
+    for ax in [poles_ax, response_ax]:
         ax.axhline(0, color="#9ba7b0", lw=0.7, zorder=0)
-    fig.legend(handles=legend, ncols=len(legend), loc="outside lower center", frameon=False)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), frameon=False,
+                  ncols=1 if ax is poles_ax else 2, fontsize=10)
     fig.savefig(output / "benchmark-overview.png", dpi=180)
     plt.close(fig)
 

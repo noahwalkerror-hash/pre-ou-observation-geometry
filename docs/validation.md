@@ -13,6 +13,6 @@ python -m pytest -q
 | Poles and damping | The full determinant is angle-independent. The hidden poles satisfy the quadratic at the endpoints, in each damping regime and at the exact double root. |
 | Hidden impulse response | A state-space matrix exponential and numerical Laplace integrals check the time-domain formula. Tests cover causality, continuity near criticality and finite values up to dimensionless time $10^6$. |
 | Memory and noise | Both memory conventions reproduce the Schur complement. The reduced forcing uses the original scalar source. |
-| App controls | Streamlit tests exercise the shared observation angle, damping readout and the three main plots of poles, hidden impulse response and velocity memory. |
+| App controls | Streamlit tests check both plots and the shared memory-kernel and derivative control, including the coincident curves at the endpoints. |
 
 GitHub Actions runs the suite on Linux (Python 3.11) and Windows (Python 3.14). Both jobs also start the app through `run.py` and check its local HTTP endpoint. To regenerate the two scientific figures with the development dependencies installed, run `python scripts/export_figures.py`. [Workflow](../.github/workflows/tests.yml)

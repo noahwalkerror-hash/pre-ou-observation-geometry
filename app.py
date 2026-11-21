@@ -7,7 +7,7 @@ import io
 import numpy as np
 import streamlit as st
 
-from pre_ou.figures import green_figure, memory_figure, pole_figure
+from pre_ou.figures import green_figure, pole_figure
 from pre_ou.model import (
     CRITICAL_DEG, coordinate_memory, green, green_derivative, hidden_poles,
     memory_coefficients, parameters, velocity_memory,
@@ -56,8 +56,7 @@ with st.sidebar:
     st.divider()
     st.subheader("Time response")
     tmax = st.slider("Time window", 5, 100, 20, step=5, key="tmax")
-    show_derivative = st.checkbox("Show dG/dt", key="show_derivative")
-    compare_kernels = st.checkbox("Overlay coordinate memory and G on the kernel plot", key="compare_velocity")
+    show_memory = st.checkbox("Show memory kernel and dG/dt", key="show_memory")
 
 p = parameters(angle)
 times = np.linspace(0, float(tmax), 1801)
@@ -65,22 +64,18 @@ st.title("Single-bath PRE/OU benchmark")
 st.write("Rotate the observation axis to compare the hidden impulse response with the memory acting on Q. "
          "The bath and full-system poles stay fixed.")
 with st.container(key="response_panels"):
-    pole_panel, green_panel, memory_panel = st.columns(3)
+    pole_panel, green_panel = st.columns(2)
 with pole_panel:
     st.subheader("Laplace poles")
     st.plotly_chart(pole_figure(angle), width="stretch", key="poles_plot")
     roots = hidden_poles(angle)
     st.caption("Hidden poles  " + ",  ".join(f"{r.real:.4f}{r.imag:+.4f}i" for r in roots))
 with green_panel:
-    st.subheader("Causal Green’s function")
-    st.plotly_chart(green_figure(angle, times, show_derivative=show_derivative),
+    st.subheader("Green’s function and memory kernel" if show_memory else "Causal Green’s function")
+    st.plotly_chart(green_figure(angle, times, show_memory=show_memory),
                     width="stretch", key="green_plot")
-    st.caption("Displacement of H after a unit impulse with Q held fixed.")
-with memory_panel:
-    st.subheader("Velocity memory kernel")
-    st.plotly_chart(memory_figure(angle, times, compare_velocity=compare_kernels),
-                    width="stretch", key="memory_plot")
-    st.caption("Γfb weights past velocities of Q after H is eliminated. Local damping acts separately.")
+    st.caption("G gives the displacement of H after a unit impulse with Q held fixed."
+               + (" Γfb weights past velocities of Q." if show_memory else ""))
 
 metrics = st.columns([1, 1, 1, 1.25])
 for col, label, value in zip(metrics, ["sin θ", "cos θ", "Discriminant Δ", "Hidden damping"],
@@ -129,14 +124,14 @@ with st.expander("Memory kernels"):
     st.markdown("**Velocity feedback**")
     st.latex(r"D_{\rm eff}^\theta(z)=z^2+s^2z+c^2+z\,\widetilde\Gamma_{\rm fb}^\theta(z),\quad \widetilde\Gamma_{\rm fb}^\theta=-\frac{D_{QH}D_{HQ}}{zD_{HH}}")
     st.latex(r"\Gamma_{\rm fb}^\theta(t)=-c^2+(1+c^4)G'_\theta(t)+c^2(1+s^2)G_\theta(t),\quad t\geq0")
-    st.caption("The kernel plot keeps the bare stiffness and local damping in the equation for Q. "
+    st.caption("The velocity kernel convention keeps the bare stiffness and local damping in the equation for Q. "
                "At interior angles the kernel tends to −cos²θ. A nonzero Q(0) adds an initial-slip term.")
     st.markdown("**Coordinate memory**")
     st.latex(r"b=cs,\quad m=1-b^2,\quad A=2b^2-mc^2,\quad B=-b^2-ms^2")
     st.latex(r"D_{\rm eff}^\theta(z)=z^2+s^2z+c^2+m+\underbrace{\frac{Az+B}{D_{HH}^\theta(z)}}_{\widetilde{\mathcal K}_{Q,\rm reg}^\theta(z)}")
     st.latex(r"\mathcal K_{Q,\rm reg}^\theta(t)=A\,G'_\theta(t)+B\,G_\theta(t),\quad t\geq0")
     m, A, B = memory_coefficients(angle)
-    st.caption(f"m = {m:.6f}, A = {A:.6f}, B = {B:.6f}. The optional overlay shows the regular part of the coordinate kernel. "
+    st.caption(f"m = {m:.6f}, A = {A:.6f}, B = {B:.6f}. The CSV includes the regular part of the coordinate kernel. "
                "The contact term m acts instantaneously.")
 
 with st.expander("Single bath and data export"):

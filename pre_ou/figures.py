@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import plotly.graph_objects as go
 
-from .model import CRITICAL_DEG, coordinate_memory, full_system_poles, green, green_derivative, hidden_poles, velocity_memory
+from .model import CRITICAL_DEG, full_system_poles, green, green_derivative, hidden_poles, velocity_memory
 
 BLUE = "#1761B8"
 RED = "#C64E43"
@@ -57,41 +57,27 @@ def pole_figure(theta_deg: float) -> go.Figure:
     return _style(fig)
 
 
-def green_figure(theta_deg: float, times: np.ndarray, *, show_derivative: bool = False) -> go.Figure:
+def green_figure(theta_deg: float, times: np.ndarray, *, show_memory: bool = False) -> go.Figure:
     fig = go.Figure()
     fig.add_trace(go.Scatter(
         x=times, y=green(times, theta_deg), mode="lines", name="Gθ(t) · impulse response",
         line=dict(color=BLUE, width=3), hovertemplate="t=%{x:.5g}<br>G=%{y:.7g}<extra></extra>",
     ))
-    if show_derivative:
+    if show_memory:
+        endpoint = theta_deg in (0.0, 90.0)
+        kernel_label = "Memory kernel Γfb = dG/dt" if endpoint else "Memory kernel Γfb"
         fig.add_trace(go.Scatter(
-            x=times, y=green_derivative(times, theta_deg), mode="lines", name="dGθ/dt · t > 0",
-            line=dict(color=GREEN, width=2, dash="dot"),
-            hovertemplate="t=%{x:.5g}<br>dG/dt=%{y:.7g}<extra></extra>",
+            x=times, y=velocity_memory(times, theta_deg), mode="lines", name=kernel_label,
+            line=dict(color=GREEN, width=2.5, dash="dash"),
+            hovertemplate="t=%{x:.5g}<br>Γfb=%{y:.7g}<extra></extra>",
         ))
+        if not endpoint:
+            fig.add_trace(go.Scatter(
+                x=times, y=green_derivative(times, theta_deg), mode="lines", name="dG/dt",
+                line=dict(color=RED, width=2.5, dash="dot"),
+                hovertemplate="t=%{x:.5g}<br>dG/dt=%{y:.7g}<extra></extra>",
+            ))
     fig.add_hline(y=0, line_color="#BBC8D8", line_width=1)
     fig.update_xaxes(title_text="Dimensionless time t", range=[times[0], times[-1]])
-    fig.update_yaxes(title_text="Gθ(t)")
-    return _style(fig)
-
-
-def memory_figure(theta_deg: float, times: np.ndarray, *, compare_velocity: bool = False) -> go.Figure:
-    fig = go.Figure(go.Scatter(
-        x=times, y=velocity_memory(times, theta_deg), mode="lines", name="Velocity memory",
-        line=dict(color=GREEN, width=3), hovertemplate="t=%{x:.5g}<br>Γfb=%{y:.7g}<extra></extra>",
-    ))
-    if compare_velocity:
-        fig.add_trace(go.Scatter(
-            x=times, y=coordinate_memory(times, theta_deg), mode="lines", name="Coordinate memory",
-            line=dict(color=RED, width=2, dash="dash"),
-            hovertemplate="t=%{x:.5g}<br>Kreg=%{y:.7g}<extra></extra>",
-        ))
-        fig.add_trace(go.Scatter(
-            x=times, y=green(times, theta_deg), mode="lines", name="Hidden G",
-            line=dict(color=BLUE, width=2, dash="dot"),
-            hovertemplate="t=%{x:.5g}<br>G=%{y:.7g}<extra></extra>",
-        ))
-    fig.add_hline(y=0, line_color="#BBC8D8", line_width=1)
-    fig.update_xaxes(title_text="Dimensionless time t", range=[times[0], times[-1]])
-    fig.update_yaxes(title_text="Kernel / response" if compare_velocity else "Γfb(t)")
+    fig.update_yaxes(title_text="Amplitude" if show_memory else "Gθ(t)")
     return _style(fig)

@@ -7,7 +7,7 @@ import streamlit as st
 from numpy.testing import assert_allclose
 from streamlit.testing.v1 import AppTest
 
-from pre_ou.model import CRITICAL_DEG, coordinate_memory, green, hidden_poles, velocity_memory
+from pre_ou.model import CRITICAL_DEG, green, green_derivative, hidden_poles, velocity_memory
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -28,9 +28,7 @@ def displayed_figures(monkeypatch):
 
 def _assert_main_plots(at):
     assert not at.exception, [x.message for x in at.exception]
-    assert [chart.key for chart in at.get("plotly_chart")] == [
-        "poles_plot", "green_plot", "memory_plot",
-    ]
+    assert [chart.key for chart in at.get("plotly_chart")] == ["poles_plot", "green_plot"]
     assert all(not group.get("plotly_chart") for group in at.expander)
     assert any(metric.label == "sin θ" for metric in at.metric)
 
@@ -39,23 +37,32 @@ def _assert_plotted_data(figures, theta, tmax):
     poles = next(trace for trace in figures["poles_plot"].data if trace.name == "Hidden poles")
     assert_allclose(np.asarray(poles.x) + 1j * np.asarray(poles.y), hidden_poles(theta))
     response = figures["green_plot"].data[0]
-    memory = figures["memory_plot"].data[0]
     times = np.asarray(response.x)
     assert times[0] == 0 and times[-1] == tmax
-    assert_allclose(memory.x, times)
     assert_allclose(response.y, green(times, theta))
-    assert_allclose(memory.y, velocity_memory(times, theta))
+
+
+def _assert_interior_overlays(figure, theta):
+    response, memory, derivative = figure.data
+    assert "memory kernel" in memory.name.lower()
+    assert "dG/dt" in derivative.name
+    assert_allclose(memory.x, response.x)
+    assert_allclose(derivative.x, response.x)
+    assert_allclose(memory.y, velocity_memory(memory.x, theta))
+    assert_allclose(derivative.y, green_derivative(derivative.x, theta))
+    assert not np.allclose(memory.y, derivative.y)
 
 
 @pytest.mark.parametrize("angle,label", [
     (0.0, "Marginal"), (15.0, "Overdamped"),
     (45.0, "Underdamped"), (90.0, "Undamped"),
 ])
-def test_slider_updates_three_main_plots_and_regime(angle, label, displayed_figures):
+def test_slider_updates_both_main_plots_and_regime(angle, label, displayed_figures):
     at = AppTest.from_file(str(APP), default_timeout=20).run()
     at.slider(key="theta_deg").set_value(angle).run()
     _assert_main_plots(at)
     _assert_plotted_data(displayed_figures, angle, at.slider(key="tmax").value)
+    assert len(displayed_figures["green_plot"].data) == 1
     assert label in at.metric[-1].value
     assert at.session_state["theta_deg"] == angle
 
@@ -66,30 +73,38 @@ def test_exact_critical_preset_retains_precision_and_reruns(displayed_figures):
     _assert_main_plots(at)
     assert at.session_state["theta_deg"] == CRITICAL_DEG
     assert "Critical" in at.metric[-1].value
+    at.checkbox(key="show_memory").check().run()
     at.slider(key="tmax").set_value(100).run()
     _assert_main_plots(at)
     _assert_plotted_data(displayed_figures, CRITICAL_DEG, 100)
+    _assert_interior_overlays(displayed_figures["green_plot"], CRITICAL_DEG)
     assert at.session_state["theta_deg"] == CRITICAL_DEG
     assert "Critical" in at.metric[-1].value
     assert any("Exact critical angle" in x.value for x in at.success)
 
 
-def test_boundary_presets_and_optional_overlays(displayed_figures):
+def test_single_overlay_switch_tracks_interior_and_endpoint_presets(displayed_figures):
     at = AppTest.from_file(str(APP), default_timeout=20).run()
+    overlay, = at.checkbox
+    assert overlay.key == "show_memory"
+    assert overlay.label.lower().index("memory kernel") < overlay.label.index("dG/dt")
+    assert not overlay.value
+    overlay.check().run()
+    _assert_interior_overlays(displayed_figures["green_plot"], at.slider(key="theta_deg").value)
     for key, angle in [("preset_0", 0), ("preset_90", 90)]:
         at.button(key=key).click().run()
         _assert_main_plots(at)
         assert at.session_state["theta_deg"] == angle
-    at.checkbox(key="show_derivative").check().run()
-    at.checkbox(key="compare_velocity").check().run()
-    _assert_main_plots(at)
+        response, combined = displayed_figures["green_plot"].data
+        assert "memory kernel" in combined.name.lower() and "dG/dt" in combined.name
+        assert_allclose(combined.x, response.x)
+        times = np.asarray(combined.x)
+        expected = np.exp(-times) if angle == 0 else np.cos(times)
+        assert_allclose(combined.y, expected, atol=2e-15)
     assert "sin t" in at.info[0].value
-    response, derivative = displayed_figures["green_plot"].data
-    assert_allclose(derivative.y, np.cos(derivative.x), atol=2e-15)
-    velocity, coordinate, hidden = displayed_figures["memory_plot"].data
-    assert_allclose(velocity.y, np.cos(velocity.x), atol=2e-15)
-    assert_allclose(coordinate.y, coordinate_memory(coordinate.x, 90))
-    assert_allclose(hidden.y, response.y)
+    at.checkbox(key="show_memory").uncheck().run()
+    assert len(displayed_figures["green_plot"].data) == 1
+    _assert_plotted_data(displayed_figures, 90, at.slider(key="tmax").value)
 
 
 def test_rotated_operator_displays_named_blocks():
