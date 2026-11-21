@@ -33,21 +33,31 @@ Windows 激活命令为 `.venv\Scripts\Activate.ps1`。随后访问终端显示�
 
 原始无量纲 Lagrangian 为
 
-$$L=\frac12(\dot X^2+\dot Y^2)-\frac12X^2-Y\dot X-U_{\rm th}(S),$$
+```math
+L=\frac12(\dot X^2+\dot Y^2)-\frac12X^2-Y\dot X-U_{\rm th}(S),
+```
 
 配合固定的单浴耗散 $\mathcal R=\dot Y^2/2$ 和单一标量噪声源 $(0,\sigma\xi)^T$，得到用户指定的机械动力学算符
 
-$$D(z)=\begin{pmatrix}z^2+1&-z\\z&z^2+z\end{pmatrix}.$$
+```math
+D(z)=\begin{pmatrix}z^2+1&-z\\z&z^2+z\end{pmatrix}.
+```
 
 观察旋转为 $Q=cX+sY,\ H=-sX+cY$，其中 $c=\cos\theta,s=\sin\theta$。θ 在每次计算中是常参数；拖动滑块是在比较不同固定观察坐标，并不模拟随时间旋转的参考系。
 
-$$D_{HH}^{\theta}(z)=z^2+c^2z+s^2,\qquad
-G_\theta(t)=\mathcal L^{-1}\left[\frac1{D_{HH}^{\theta}(z)}\right].$$
+```math
+D_{HH}^{\theta}(z)=z^2+c^2z+s^2,\qquad
+G_\theta(t)=\mathcal L^{-1}\left[\frac1{D_{HH}^{\theta}(z)}\right].
+```
 
 令 $\Delta=c^4-4s^2$，则隐藏块在 $\Delta>0,=0,<0$ 时分别为过阻尼、临界、欠阻尼；0° 是零刚度、带零极点的非振荡边界，90° 是无阻尼边界。
 
-$$\theta_c=\arcsin(\sqrt2-1)=24.4698005207022^\circ,$$
-$$G_{\theta_c}(t)=t\exp[-(\sqrt2-1)t]\,\Theta(t).$$
+```math
+\theta_c=\arcsin(\sqrt2-1)=24.4698005207022^\circ,
+```
+```math
+G_{\theta_c}(t)=t\exp[-(\sqrt2-1)t]\,\Theta(t).
+```
 
 **24.27° 是近临界的过阻尼角，判别式约为 0.0148356576，并非精确临界角。**
 
@@ -65,7 +75,9 @@ $$G_{\theta_c}(t)=t\exp[-(\sqrt2-1)t]\,\Theta(t).$$
 
 完整系统特征行列式为
 
-$$\det D_\theta(z)=z(z^3+z^2+2z+1),$$
+```math
+\det D_\theta(z)=z(z^3+z^2+2z+1),
+```
 
 所以完整系统极点不会随 θ 改变。某个观测传递函数还可能有模态抵消；隐藏消元极点不等于完整系统的新增模态。
 
