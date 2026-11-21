@@ -1,8 +1,8 @@
 # Observation geometry in a single-bath PRE / OU model
 
-Drag the angle slider to rotate the blue observed axis $q$ and hidden axis $h$ together in the sidebar diagram. The white $x,y$ axes and the red bath-force arrow stay fixed. The arc measures $\theta$ counterclockwise from $+x$ to $+q$.
+Choose **Eliminate h · retain q** to follow the rotating observation direction, or **Eliminate y · retain x** for the fixed OU benchmark. Drag the angle slider to rotate the blue $q,h$ axes. The red arrow points along the fixed bath direction $+y$. The dashed line drops from its tip to the retained axis. The projected length is $\sin\theta$ on $q$ and zero on $x$. The formula beneath the diagram gives the bath virtual work.
 
-Release the slider to see the hidden poles in the left plot and the corresponding impulse response in the right. Select **Show memory kernel and dG/dt** to overlay the velocity memory kernel and the derivative of the response. The full-system poles stay fixed throughout the rotation.
+The two plots show the poles and causal Green’s function of the eliminated coordinate. Select **Show memory kernel and dG/dt** to overlay the velocity memory kernel $K_\theta$ and the derivative of the response. The fixed $x,y$ reduction uses $K_0$ at every slider position. The full-system poles stay fixed throughout the rotation.
 
 The equations below the plots give the generalised Langevin equation (GLE), its velocity memory kernel, and the effective random force at the selected angle. The four derivation steps start from the dimensionless 0° OU reference, with unit masses, spring constant, velocity coupling, bath damping, and noise amplitude.
 
@@ -18,6 +18,8 @@ On Windows, use `py run.py`. Open the local URL printed in the terminal. The fir
 
 ![The sidebar observation frame at the exact critical angle, with the double hidden pole and the time responses shown alongside.](docs/app-critical.jpg)
 
-**Try the endpoints.** At 0° the velocity memory kernel is $e^{-t}$. At 90° it is $\cos t$, while the hidden impulse response is $\sin t$. Select the exact critical angle (≈24.4698°) to see the two hidden poles coincide.
+**Try 0° with either reduction.** The direct projection of the bath force onto $x=q$ vanishes. The white source $\xi$ still drives $\dot y$, which drives $x$. For zero initial data the reduced force satisfies $\widetilde\eta_0=\widetilde\xi/(z+1)$. Its exponential filter produces colored noise, and the velocity kernel is $K_0(t)=e^{-t}$ for $t\ge0$.
+
+**Then rotate to 90°.** When eliminating $h$, $K_{90^\circ}(t)=\cos t$, $G_\theta(t)=\sin t$, and the noise on $q=y$ is white. Select the exact critical angle (≈24.4698°) to see the two hidden $h$ poles coincide. Switch to eliminating $y$ at the same angle to recover the fixed OU poles $0,-1$.
 
 [Model and derivation](docs/mathematics.md) · [Numerical checks](docs/validation.md) · [Response plots at 45°](docs/benchmark-overview.png)

@@ -243,6 +243,12 @@ def test_45_degree_memory_matches_explicit_benchmark():
     assert_allclose(coordinate_memory(times, 45), expected, atol=4e-15)
 
 
+def test_filtered_force_at_cancelled_hidden_poles():
+    freq = np.array([0, 1j, -1j])
+    assert_allclose(noise_filter(freq, 0), 1 / (freq + 1))
+    assert_allclose(noise_filter(freq, 90), np.ones(freq.shape))
+
+
 @pytest.mark.parametrize("theta", ANGLES)
 def test_one_noise_source_and_effective_filter(theta):
     c, s = independent_trig(theta)

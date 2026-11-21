@@ -64,6 +64,15 @@ def rotation(theta_deg: float) -> np.ndarray:
     return np.array([[p.c, p.s], [-p.s, p.c]])
 
 
+def reduction_angle(theta_deg: float, eliminate: str) -> float:
+    """Angle of the retained axis: q follows the slider, x stays at zero."""
+    if eliminate == "h":
+        return theta_deg
+    if eliminate == "y":
+        return 0.0
+    raise ValueError("eliminate must be 'h' or 'y'")
+
+
 def original_operator(z: complex) -> np.ndarray:
     return np.array([[z * z + 1.0, -z], [z, z * z + z]], dtype=complex)
 
@@ -179,6 +188,11 @@ def effective_operator(z: complex, theta_deg: float):
 def noise_filter(z: complex, theta_deg: float):
     """Transfer from the same scalar sigma*xi to effective Q forcing."""
     p = parameters(theta_deg)
+    # The effective-force transfer has removable singularities at hidden poles.
+    if p.theta_deg == 0.0:
+        return 1 / (z + 1)
+    if p.theta_deg == 90.0:
+        return np.ones_like(z, dtype=np.result_type(z, float))[()]
     return (p.s * z * z + p.c * z + p.s) / (z * z + p.gamma * z + p.kappa)
 
 

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" width="100%"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 344" width="100%"
      style="display:block;height:auto" role="img" aria-label="Observation frame of the single-bath OU model">
   <title>Observation frame of the single-bath OU model</title>
-  <desc>The blue observed q axis and hidden h axis rotate together. The bath force stays along the fixed positive y axis.</desc>
-  <rect width="320" height="300" rx="8" fill="#0b1017"/>
+  <desc>The red unit arrow points along positive y. A dashed perpendicular connects its tip to the gold projection point on the retained axis.</desc>
+  <rect width="320" height="344" rx="8" fill="#0b1017"/>
   <g transform="translate(160 166)" font-family="Georgia, 'Times New Roman', serif">
     <g fill="none" stroke-width="1.5">
       <circle r="100" stroke="#eef1f4"/>
@@ -24,13 +24,23 @@
 
     <g data-frame="axes" transform="rotate(-45)" stroke="#51acff" fill="#51acff"
        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M-112 0 H108 M0 112 V-108" fill="none"/>
-      <path d="M110 0 l-7 -3 v6 Z M0 -110 l-3 7 h6 Z" stroke-width="1"/>
+      <path d="M-112 0 H108" fill="none" stroke-width="2.5"/>
+      <path d="M110 0 l-7 -3 v6 Z" stroke-width="1"/>
+      <g opacity="0.75">
+        <path d="M0 112 V-108" fill="none"/>
+        <path d="M0 -110 l-3 7 h6 Z" stroke-width="1"/>
+      </g>
     </g>
-    <g stroke="#ff5866" stroke-linejoin="round" stroke-linecap="round">
+    <path data-frame="retained-x" d="M0 0 H138" stroke="#eef1f4" stroke-width="2.6" visibility="hidden"/>
+    <line data-frame="projected-length" x1="0" y1="0" x2="40" y2="-40" stroke="#ffd488" stroke-width="5"/>
+    <g data-frame="bath-direction" stroke="#ff5866" stroke-linejoin="round" stroke-linecap="round">
       <path d="M0 0 V-77" fill="none" stroke-width="3.6"/>
       <path d="M0 -80 l-4.4 8 h8.8 Z" fill="#ff5866" stroke-width="1.5"/>
     </g>
+    <line data-frame="projection-guide" x1="0" y1="-80" x2="40" y2="-40"
+          stroke="#ffd488" stroke-width="1.7" stroke-dasharray="3 3"/>
+    <circle data-frame="projection-foot" cx="40" cy="-40" r="3.7" fill="none"
+            stroke="#ffd488" stroke-width="2"/>
     <path data-frame="arc" d="M23 0 A23 23 0 0 0 16.2635 -16.2635"
           fill="none" stroke="#51acff" stroke-width="1.5"/>
 
@@ -44,7 +54,12 @@
         <text x="-87" y="-31">Bath</text>
         <text x="53" y="73" font-style="italic">S</text>
       </g>
-      <text x="9" y="-76" fill="#ff5866" font-size="16"><tspan font-style="italic">F</tspan><tspan dy="3" font-size="11">bath</tspan><tspan dy="-3"> · </tspan><tspan font-style="italic">δy</tspan></text>
     </g>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="14">
+    <path d="M12 309 h10" stroke="#ff5866" stroke-width="3" stroke-linecap="round"/>
+    <text x="29" y="313" fill="#eef1f4">Bath direction (+y)</text>
+    <circle cx="17" cy="330" r="3.5" stroke="#ffd488" stroke-width="2" fill="none"/>
+    <text data-frame="direct-readout" x="29" y="335" fill="#eef1f4">Direct projection on q: sin θ ≈ 0.7071</text>
   </g>
 </svg>

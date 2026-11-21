@@ -1,4 +1,6 @@
 """Exercise the angle controls and plots through actual Streamlit reruns."""
+import csv
+import io
 import json
 import re
 import shutil
@@ -37,16 +39,22 @@ def _assert_main_plots(at):
     assert any(metric.label == "sin θ" for metric in at.metric)
 
 
+def _frame_settings(at):
+    frame, = (element.proto for element in at.sidebar.get("bidi_component")
+              if element.proto.component_name == "observation_frame")
+    assert "<svg" in frame.html_content
+    return json.loads(frame.json)
+
+
 def test_sidebar_schematic_follows_the_shared_angle():
     at = AppTest.from_file(str(APP), default_timeout=20).run()
 
     def check_frame(expected):
         assert not at.exception, [error.message for error in at.exception]
-        frame, = (element.proto for element in at.sidebar.get("bidi_component")
-                  if element.proto.component_name == "observation_frame")
-        assert json.loads(frame.json)["angle"] == expected
+        settings = _frame_settings(at)
+        assert settings["angle"] == expected
+        assert settings["eliminate"] == "h"
         assert at.sidebar.slider(key="theta_deg").value == expected
-        assert "<svg" in frame.html_content
 
     check_frame(45.0)
     at.sidebar.slider(key="theta_deg").set_value(72.34).run()
@@ -75,13 +83,79 @@ def _assert_plotted_data(figures, theta, tmax):
 
 def _assert_interior_overlays(figure, theta):
     response, memory, derivative = figure.data
-    assert "memory kernel" in memory.name.lower()
+    assert "Kθ" in memory.name
     assert "dG/dt" in derivative.name
     assert_allclose(memory.x, response.x)
     assert_allclose(derivative.x, response.x)
     assert_allclose(memory.y, velocity_memory(memory.x, theta))
     assert_allclose(derivative.y, green_derivative(derivative.x, theta))
     assert not np.allclose(memory.y, derivative.y)
+
+
+def _displayed_equations(at):
+    panel = next(group for group in at.get("flex_container") if group.key == "angle_equations")
+    return [item.value.strip("$\n ") for item in panel.get("latex")]
+
+
+def test_fixed_xy_reduction_and_restoration_of_rotated_view(displayed_figures):
+    at = AppTest.from_file(str(APP), default_timeout=20).run()
+    assert at.radio(key="eliminate").value == "h"
+    at.checkbox(key="show_memory").check().run()
+    at.radio(key="eliminate").set_value("y").run()
+    for angle in (0.0, CRITICAL_DEG, 90.0):
+        if angle == CRITICAL_DEG:
+            at.button(key="critical_preset").click().run()
+        else:
+            at.slider(key="theta_deg").set_value(angle).run()
+        assert not at.exception
+        settings = _frame_settings(at)
+        assert (settings["angle"], settings["eliminate"]) == (angle, "y")
+        assert at.metric[-1].value == "Marginal"
+        _assert_plotted_data(displayed_figures, 0.0, 20)
+        response, memory = displayed_figures["green_plot"].data
+        times = np.asarray(response.x)
+        assert "K₀" in memory.name
+        assert_allclose(response.y, -np.expm1(-times), atol=1e-15)
+        assert_allclose(memory.y, np.exp(-times), atol=1e-15)
+        gle, kernel, force = _displayed_equations(at)
+        assert r"\ddot x+x" in gle and r"\dot x(\tau)" in gle
+        assert "K_0" in gle and "K_0" in kernel and "e^{-t}" in kernel
+        assert r"\frac{1}{z+1}" in force and r"\xi" in force
+        work = " ".join(eq.value for eq in at.sidebar.latex)
+        assert r"\delta W" in work and r"\delta y" in work
+    at.slider(key="tmax").set_value(45).run()
+    _assert_plotted_data(displayed_figures, 0.0, 45)
+    at.radio(key="eliminate").set_value("h").run()
+    _assert_plotted_data(displayed_figures, 90.0, 45)
+    assert at.metric[-1].value == "Undamped"
+    assert r"=\widetilde\xi(z)" in _displayed_equations(at)[2]
+    assert "Kθ" in displayed_figures["green_plot"].data[1].name
+    work = " ".join(eq.value for eq in at.sidebar.latex)
+    assert r"\delta q" in work and r"\delta h" in work
+
+
+def test_downloaded_curves_use_the_selected_reduction(monkeypatch):
+    exports = []
+    download_button = st.download_button
+
+    def capture(label, data, **kwargs):
+        exports.append(list(csv.DictReader(io.StringIO(data))))
+        return download_button(label, data, **kwargs)
+
+    monkeypatch.setattr(st, "download_button", capture)
+    at = AppTest.from_file(str(APP), default_timeout=20).run()
+    at.slider(key="theta_deg").set_value(36.25).run()
+    for mode, retained, effective_angle in [("h", "q", 36.25), ("y", "x", 0.0)]:
+        at.radio(key="eliminate").set_value(mode).run()
+        assert not at.exception
+        rows = exports[-1]
+        assert {(float(row["theta_deg"]), row["eliminated"], row["retained"],
+                 float(row["reduction_angle_deg"])) for row in rows} == {
+            (36.25, mode, retained, effective_angle)}
+        t = np.array([float(row["t"]) for row in rows])
+        expected_kernel = np.exp(-t) if mode == "y" else velocity_memory(t, effective_angle)
+        assert_allclose([float(row["K_theta_velocity"]) for row in rows], expected_kernel)
+        assert_allclose([float(row["G_hidden"]) for row in rows], green(t, effective_angle))
 
 
 @pytest.mark.parametrize("angle,label", [
@@ -168,7 +242,8 @@ def test_visible_gle_kernel_and_noise_equations_follow_the_angle(angle):
     assert not at.exception
     panel = next(group for group in at.get("flex_container") if group.key == "angle_equations")
     assert not any(panel in section.get("flex_container") for section in at.expander)
-    gle, kernel, force = (item.value.strip("$\n ") for item in panel.get("latex"))
+    gle, kernel, force = _displayed_equations(at)
+    assert r"K_\theta" in gle and r"K_\theta" in kernel
     local_terms, convolution = gle.split(r"+\int_0^t")
     assert r"\dot q(\tau)" in convolution and r"=\eta_\theta(t)" in convolution
     if angle == 0:

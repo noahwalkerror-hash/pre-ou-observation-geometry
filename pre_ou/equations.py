@@ -4,7 +4,7 @@ from math import sqrt
 
 import streamlit as st
 
-from .model import Parameters, parameters
+from .model import Parameters, parameters, reduction_angle
 
 
 def _number(value: float) -> str:
@@ -37,13 +37,16 @@ def _kernel(p: Parameters) -> str:
     return rf"-{_number(p.gamma)}+e^{{-{_number(p.alpha)}t}}\!\left[{carrier}\right]"
 
 
-def current_angle_equations(angle: float) -> None:
-    """Render the angle-specific GLE, velocity kernel, and effective random force."""
-    p = parameters(angle)
-    if angle == 0.0:
-        local_terms = r"\ddot q+q"
+def current_angle_equations(angle: float, eliminate: str = "h") -> None:
+    """Render the GLE for the retained coordinate in the selected basis."""
+    fixed = eliminate == "y"
+    p = parameters(reduction_angle(angle, eliminate))
+    coordinate = "x" if fixed else "q"
+    index = "0" if fixed else r"\theta"
+    if p.theta_deg == 0.0:
+        local_terms = rf"\ddot {coordinate}+{coordinate}"
         force = r"\frac{1}{z+1}\,\widetilde\xi(z)"
-    elif angle == 90.0:
+    elif p.theta_deg == 90.0:
         local_terms = r"\ddot q+\dot q"
         force = r"\widetilde\xi(z)"
     else:
@@ -52,11 +55,22 @@ def current_angle_equations(angle: float) -> None:
                  rf"{{z^2+{_number(p.gamma)}\,z+{_number(p.kappa)}}}\,\widetilde\xi(z)")
 
     with st.container(border=True, key="angle_equations"):
-        st.subheader(f"GLE and memory kernel at {angle:.8g}°")
-        st.latex(local_terms + r"+\int_0^t\Gamma_{\rm fb}(t-\tau)\,\dot q(\tau)\,d\tau"
-                 r"=\eta_\theta(t)")
-        st.latex(r"\Gamma_{\rm fb}(t)=" + _kernel(p) + r",\qquad t\geq 0")
-        st.latex(r"\widetilde\eta_\theta(z)=" + force)
-        st.caption("The kernel acts on past velocities. The effective force comes from the same "
-                   "unit white noise ξ in every view. Initial data are zero. "
-                   "Numerical coefficients are rounded to six significant digits.")
+        st.subheader("GLE and memory kernel for x" if fixed else f"GLE and memory kernel at {angle:.8g}°")
+        st.latex(local_terms + rf"+\int_0^t K_{index}(t-\tau)\,\dot {coordinate}(\tau)\,d\tau"
+                 rf"=\eta_{index}(t)")
+        st.latex(rf"K_{index}(t)=" + _kernel(p) + r",\qquad t\geq 0")
+        st.latex(rf"\widetilde\eta_{index}(z)=" + force)
+        if p.theta_deg == 0.0:
+            st.markdown(
+                r"The direct bath projection on $x$ is zero. The hidden velocity $\dot y$ "
+                r"transmits the noise to $x$ through the OU filter. Its noise contribution is "
+                r"$\eta_0(t)=\int_0^t e^{-(t-u)}\,dW_u$, with $\xi=dW/dt$."
+            )
+        elif p.theta_deg == 90.0:
+            st.markdown(r"Here $q=y$ receives the full white source directly, so $\eta_\theta=\xi$.")
+        else:
+            st.markdown(
+                r"The direct white forcing on $q$ is $\sin\theta\,\xi$. Eliminating $h$ adds "
+                r"a filtered contribution from the same $\xi$. Their sum is $\eta_\theta$."
+            )
+        st.caption("Initial positions and velocities are zero. Numerical coefficients are rounded to six significant digits.")

@@ -6,6 +6,14 @@ export default function renderFrame({ parentElement, data }) {
   const hLabel = part("h-label");
   const arc = part("arc");
   const angleLabel = part("angle-label");
+  const guide = part("projection-guide");
+  const projectedLength = part("projected-length");
+  const foot = part("projection-foot");
+  const readout = part("direct-readout");
+  const retainX = data.eliminate === "y";
+  svg.dataset.retained = retainX ? "x" : "q";
+  part("retained-x").setAttribute("visibility", retainX ? "visible" : "hidden");
+  axes.setAttribute("opacity", retainX ? 0.55 : 1);
 
   function position(label, x, y) {
     label.setAttribute("x", x);
@@ -14,7 +22,7 @@ export default function renderFrame({ parentElement, data }) {
 
   function draw(degrees) {
     const radians = degrees * Math.PI / 180;
-    const c = Math.cos(radians);
+    const c = degrees === 90 ? 0 : Math.cos(radians);
     const s = Math.sin(radians);
     // Positive physical angles are counterclockwise; SVG's y axis points down.
     axes.setAttribute("transform", `rotate(${-degrees})`);
@@ -23,6 +31,19 @@ export default function renderFrame({ parentElement, data }) {
     arc.setAttribute("d", degrees ? `M23 0 A23 23 0 0 0 ${23 * c} ${-23 * s}` : "");
     position(angleLabel, 33 * Math.cos(radians / 2), -33 * Math.sin(radians / 2) - 1);
     angleLabel.setAttribute("visibility", degrees < 12 ? "hidden" : "visible");
+
+    // For a unit bath vector along +y, the foot is (e_y · u) u.
+    // The drawing uses 80 SVG units per unit vector, and y increases down.
+    const footX = retainX ? 0 : 80 * s * c;
+    const footY = retainX ? 0 : -80 * s * s;
+    for (const line of [projectedLength, guide]) {
+      line.setAttribute("x2", footX);
+      line.setAttribute("y2", footY);
+    }
+    foot.setAttribute("cx", footX);
+    foot.setAttribute("cy", footY);
+    const projection = degrees === 0 || degrees === 90 ? `= ${s}` : `≈ ${s.toFixed(4)}`;
+    readout.textContent = retainX ? "Direct projection on x = 0" : `Direct projection on q: sin θ ${projection}`;
     svg.dataset.angle = String(degrees);
   }
 

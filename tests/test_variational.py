@@ -126,3 +126,21 @@ def test_rotated_dissipation_is_the_same_rank_one_bath(symbolic_model):
     assert_symbolic_zero(sp.trace(damping) - 1)
     original_bath = sp.diag(0, 1)
     assert_symbolic_zero(damping - m["rotation"] * original_bath * m["rotation"].T)
+
+
+def test_eliminating_y_transmits_ou_noise_through_its_velocity(symbolic_model):
+    from pre_ou.model import noise_filter
+
+    z = symbolic_model["z"]
+    d = symbolic_model["original_operator"]
+    retained_gain, hidden_gain = 0, 1
+    force_filter = sp.cancel(retained_gain - d[0, 1] * hidden_gain / d[1, 1])
+    assert force_filter == 1 / (z + 1)
+    assert sp.cancel(force_filter - z / d[1, 1]) == 0
+    assert noise_filter(0.0, 0.0) == float(force_filter.subs(z, 0))
+
+    effective_operator = d[0, 0] - d[0, 1] * d[1, 0] / d[1, 1]
+    velocity_kernel = sp.cancel((effective_operator - d[0, 0]) / z)
+    assert velocity_kernel == force_filter
+    t = sp.symbols("t", positive=True)
+    assert sp.inverse_laplace_transform(force_filter, z, t) == sp.exp(-t)

@@ -42,7 +42,7 @@ def plot_overview(output):
     response_ax.plot(t, green(t, theta), color="#1761b8", lw=2.4,
                      label=r"Green function $G$")
     response_ax.plot(t, velocity_memory(t, theta), color="#16836b", lw=2.4, ls="--",
-                     label=r"Memory kernel $\Gamma_{\rm fb}$")
+                     label=r"Memory kernel $K_\theta$")
     response_ax.plot(t, green_derivative(t, theta), color="#c64e43", lw=2.4, ls=":",
                      label=r"$dG/dt$")
     response_ax.set(title="Time response at 45°", xlabel="Dimensionless time $t$",
@@ -63,7 +63,7 @@ def plot_limits(output):
     offsets = np.geomspace(1e-6, 1.0, 37)
     for response, color, label in [
         (green, "#12618b", r"$G_\theta$"),
-        (velocity_memory, "#8b4283", r"$\Gamma_{\rm fb}$"),
+        (velocity_memory, "#8b4283", r"$K_\theta$"),
     ]:
         critical = response(t, CRITICAL_DEG)
         # Show the largest deviation over the time grid and both sides of the double root.
@@ -75,8 +75,8 @@ def plot_limits(output):
     critical_ax.legend(loc="lower center", ncols=2, bbox_to_anchor=(0.5, 1.0), frameon=False)
     critical_ax.set_title("Convergence to the critical response", pad=32)
     for ax, angle, green_label, kernel_label in [
-        (zero_ax, 0, r"$G=1-e^{-t}$", r"$\Gamma_{\rm fb}=e^{-t}$"),
-        (right_ax, 90, r"$G=\sin t$", r"$\Gamma_{\rm fb}=\cos t$"),
+        (zero_ax, 0, r"$G=1-e^{-t}$", r"$K_0=e^{-t}$"),
+        (right_ax, 90, r"$G=\sin t$", r"$K_{90^\circ}=\cos t$"),
     ]:
         ax.plot(t, green(t, angle), color="#12618b", label=green_label, lw=2)
         ax.plot(t, velocity_memory(t, angle), color="#8b4283", ls="--", label=kernel_label, lw=2)
