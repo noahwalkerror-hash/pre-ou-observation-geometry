@@ -12,7 +12,7 @@ GREEN = "#16836B"
 INK = "#213047"
 
 
-def _style(fig: go.Figure, *, height: int = 430) -> go.Figure:
+def _style(fig: go.Figure, *, height: int = 340) -> go.Figure:
     fig.update_layout(
         template="plotly_white", height=height, margin=dict(l=40, r=20, t=30, b=45),
         font=dict(family="Arial, sans-serif", color=INK, size=12),
@@ -48,7 +48,7 @@ def pole_figure(theta_deg: float) -> go.Figure:
     ))
     poles = hidden_poles(theta_deg)
     fig.add_trace(go.Scatter(
-        x=poles.real, y=poles.imag, mode="markers", name="Current hidden",
+        x=poles.real, y=poles.imag, mode="markers", name="Hidden poles",
         marker=dict(symbol="circle", size=12, color=BLUE, line=dict(width=2, color="white")),
         hovertemplate="Hidden pole<br>z=%{x:.8f} + %{y:.8f}i<extra></extra>",
     ))

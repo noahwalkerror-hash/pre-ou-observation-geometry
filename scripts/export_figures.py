@@ -1,11 +1,8 @@
 """Rebuild deterministic scientific figures from the numerical model."""
 
-import os
 from pathlib import Path
 import sys
 
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/pre-ou-matplotlib")
-os.environ.setdefault("XDG_CACHE_HOME", "/tmp/pre-ou-cache")
 import matplotlib
 
 matplotlib.use("Agg")

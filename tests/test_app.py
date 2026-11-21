@@ -1,4 +1,4 @@
-"""Real Streamlit reruns exercise controls, formula tabs, and plot construction."""
+"""Exercise the angle controls and plots through actual Streamlit reruns."""
 from pathlib import Path
 
 import pytest
@@ -37,7 +37,7 @@ def test_exact_critical_preset_retains_precision_and_reruns():
     _assert_clean(at)
     assert at.session_state["theta_deg"] == CRITICAL_DEG
     assert "Critical" in at.metric[-1].value
-    assert any("精确临界角" in x.value for x in at.success)
+    assert any("Exact critical angle" in x.value for x in at.success)
 
 
 def test_boundary_presets_and_derivative_overlay():
