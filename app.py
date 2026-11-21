@@ -10,6 +10,7 @@ import streamlit as st
 from pre_ou.derivation import render_derivation
 from pre_ou.equations import current_angle_equations
 from pre_ou.figures import green_figure, pole_figure
+from pre_ou.observation_frame import observation_frame
 from pre_ou.model import (
     CRITICAL_DEG, coordinate_memory, green, green_derivative, hidden_poles,
     parameters, velocity_memory,
@@ -48,7 +49,8 @@ def set_angle(value: float) -> None:
 st.session_state.setdefault("theta_deg", 45.0)
 with st.sidebar:
     st.header("Observation angle")
-    angle = st.slider("Angle θ (degrees)", 0.0, 90.0, step=0.01, format="%.6f°", key="theta_deg")
+    with st.container(key="angle_control"):
+        angle = st.slider("Angle θ (degrees)", 0.0, 90.0, step=0.01, format="%.6f°", key="theta_deg")
     presets = st.columns(3)
     for col, value in zip(presets, [0.0, 45.0, 90.0]):
         col.button(f"{value:g}°", key=f"preset_{int(value)}", on_click=set_angle,
@@ -56,6 +58,7 @@ with st.sidebar:
     st.button("Exact critical angle", key="critical_preset", on_click=set_angle,
               args=(CRITICAL_DEG,), width="stretch")
     st.caption(f"θc = arcsin(√2 − 1) ≈ {CRITICAL_DEG:.8f}°")
+    observation_frame(key="observation_frame", data={"angle": angle})
     st.divider()
     st.subheader("Time response")
     tmax = st.slider("Time window", 5, 100, 20, step=5, key="tmax")

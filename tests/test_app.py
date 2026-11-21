@@ -1,5 +1,8 @@
 """Exercise the angle controls and plots through actual Streamlit reruns."""
+import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +35,33 @@ def _assert_main_plots(at):
     assert [chart.key for chart in at.get("plotly_chart")] == ["poles_plot", "green_plot"]
     assert all(not group.get("plotly_chart") for group in at.expander)
     assert any(metric.label == "sin θ" for metric in at.metric)
+
+
+def test_sidebar_schematic_follows_the_shared_angle():
+    at = AppTest.from_file(str(APP), default_timeout=20).run()
+
+    def check_frame(expected):
+        assert not at.exception, [error.message for error in at.exception]
+        frame, = (element.proto for element in at.sidebar.get("bidi_component")
+                  if element.proto.component_name == "observation_frame")
+        assert json.loads(frame.json)["angle"] == expected
+        assert at.sidebar.slider(key="theta_deg").value == expected
+        assert "<svg" in frame.html_content
+
+    check_frame(45.0)
+    at.sidebar.slider(key="theta_deg").set_value(72.34).run()
+    check_frame(72.34)
+    for button, expected in [("preset_0", 0.0), ("preset_90", 90.0),
+                             ("preset_45", 45.0), ("critical_preset", CRITICAL_DEG)]:
+        at.button(key=button).click().run()
+        check_frame(expected)
+    at.sidebar.slider(key="tmax").set_value(60).run()
+    check_frame(CRITICAL_DEG)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is required for the frontend test")
+def test_schematic_rotates_on_uncommitted_slider_updates():
+    subprocess.run(["node", str(Path(__file__).with_name("frame_client.mjs"))], check=True)
 
 
 def _assert_plotted_data(figures, theta, tmax):

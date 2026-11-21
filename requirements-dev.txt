@@ -1,4 +1,6 @@
 -r requirements.txt
+# AppTest needs its v2 component registry across independent test sessions.
+streamlit>=1.66,<2
 matplotlib>=3.8,<4
 pytest>=8,<10
 sympy>=1.13,<2
