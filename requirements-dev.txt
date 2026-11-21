@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest>=8,<10
+sympy>=1.13,<2
