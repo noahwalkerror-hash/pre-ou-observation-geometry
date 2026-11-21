@@ -44,11 +44,11 @@ with st.sidebar:
     presets = st.columns(3)
     for col, value in zip(presets, [0.0, 45.0, 90.0]):
         col.button(f"{value:g}°", key=f"preset_{int(value)}", on_click=set_angle,
-                   args=(value,), use_container_width=True)
+                   args=(value,), width="stretch")
     st.button("Exact critical angle", key="critical_preset", on_click=set_angle,
-              args=(CRITICAL_DEG,), use_container_width=True)
+              args=(CRITICAL_DEG,), width="stretch")
     st.button("Near critical · 24.27°", key="nearcritical_preset", on_click=set_angle,
-              args=(24.27,), use_container_width=True)
+              args=(24.27,), width="stretch")
     st.caption(f"θc = arcsin(√2 − 1) ≈ {CRITICAL_DEG:.8f}°. At 24.27°, the hidden poles are still real and distinct.")
     st.divider()
     st.subheader("Time response")
@@ -63,13 +63,13 @@ st.write("Rotate the observed coordinate Q and its hidden complement H. "
 left, right = st.columns(2, gap="medium")
 with left:
     st.subheader("Laplace poles")
-    st.plotly_chart(pole_figure(angle), use_container_width=True, key="poles_plot")
+    st.plotly_chart(pole_figure(angle), width="stretch", key="poles_plot")
     roots = hidden_poles(angle)
     st.caption("Hidden poles  " + ",  ".join(f"{r.real:.6f}{r.imag:+.6f}i" for r in roots))
 with right:
     st.subheader("Causal Green’s function")
     st.plotly_chart(green_figure(angle, times, show_derivative=show_derivative),
-                    use_container_width=True, key="green_plot")
+                    width="stretch", key="green_plot")
     st.caption("Hidden displacement after a unit impulse. G(0) = 0 and G′(0⁺) = 1. Time is dimensionless.")
 
 metrics = st.columns([1, 1, 1, 1.25])
@@ -120,7 +120,7 @@ with st.expander("Memory kernels"):
     m, A, B = memory_coefficients(angle)
     st.caption(f"m = {m:.6f}, A = {A:.6f}, B = {B:.6f}. The coordinate kernel plot excludes the local contact term.")
     compare_velocity = st.checkbox("Compare with velocity feedback and the hidden response", key="compare_velocity")
-    st.plotly_chart(memory_figure(angle, times, compare_velocity=compare_velocity), use_container_width=True, key="memory_plot")
+    st.plotly_chart(memory_figure(angle, times, compare_velocity=compare_velocity), width="stretch", key="memory_plot")
     if compare_velocity:
         st.latex(r"D_{\rm eff}^\theta(z)=z^2+s^2z+c^2+z\,\widetilde\Gamma_{\rm fb}^\theta(z),\quad \widetilde\Gamma_{\rm fb}^\theta=-\frac{D_{QH}^\theta D_{HQ}^\theta}{zD_{HH}^\theta}")
         st.latex(r"\Gamma_{\rm fb}^\theta(t)=-c^2+(1+c^4)G'_\theta(t)+c^2(1+s^2)G_\theta(t),\quad t\geq0")
