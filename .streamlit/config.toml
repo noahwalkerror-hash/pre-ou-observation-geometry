@@ -4,7 +4,8 @@ primaryColor = "#1761B8"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F3F6FA"
 textColor = "#213047"
-font = "sans serif"
+font = "Georgia, Times New Roman, serif"
+headingFont = "Georgia, Times New Roman, serif"
 
 [browser]
 gatherUsageStats = false

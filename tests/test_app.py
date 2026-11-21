@@ -1,4 +1,5 @@
 """Exercise the angle controls and plots through actual Streamlit reruns."""
+import re
 from pathlib import Path
 
 import numpy as np
@@ -107,10 +108,69 @@ def test_single_overlay_switch_tracks_interior_and_endpoint_presets(displayed_fi
     _assert_plotted_data(displayed_figures, 90, at.slider(key="tmax").value)
 
 
-def test_rotated_operator_displays_named_blocks():
+def test_derivation_follows_the_coordinates_from_lagrangian_to_gle():
     at = AppTest.from_file(str(APP), default_timeout=20).run()
-    operator = next(group for group in at.expander if "Rotated operator" in group.label)
-    block_labels = ["_{QQ}", "_{QH}", "_{HQ}", "_{HH}"]
+    assert [group.label for group in at.expander] == [
+        "1. Total Lagrangian in x and y", "2. Observation Lagrangian in q and h",
+        "3. Equations of motion for q and h", "4. Laplace operator, memory kernel and GLE",
+    ]
+    original, rotated, equations, reduction = at.expander
+    original_tex = " ".join(element.value for element in original.get("latex"))
+    rotated_tex = " ".join(element.value for element in rotated.get("latex"))
+    equations_tex = " ".join(element.value for element in equations.get("latex"))
+    assert r"\pi" in original_tex and r"\dot x-y" in original_tex
+    assert r"\rho_q" in rotated_tex and r"\rho_h" in rotated_tex
+    for term in (r"\ddot q", r"\ddot h", r"s\xi", r"c\xi"):
+        assert term in equations_tex
+    block_labels = ["_{qq}", "_{qh}", "_{hq}", "_{hh}"]
     assert any(r"\begin{pmatrix}" in equation.value
                and all(label in equation.value for label in block_labels)
-               for equation in operator.get("latex"))
+               for equation in reduction.get("latex"))
+
+
+@pytest.mark.parametrize("angle", [0.0, 15.0, CRITICAL_DEG, 60.0, 90.0])
+def test_visible_gle_kernel_and_noise_equations_follow_the_angle(angle):
+    at = AppTest.from_file(str(APP), default_timeout=20).run()
+    if angle == CRITICAL_DEG:
+        at.button(key="critical_preset").click().run()
+    else:
+        at.slider(key="theta_deg").set_value(angle).run()
+    assert not at.exception
+    panel = next(group for group in at.get("flex_container") if group.key == "angle_equations")
+    assert not any(panel in section.get("flex_container") for section in at.expander)
+    gle, kernel, force = (item.value.strip("$\n ") for item in panel.get("latex"))
+    local_terms, convolution = gle.split(r"+\int_0^t")
+    assert r"\dot q(\tau)" in convolution and r"=\eta_\theta(t)" in convolution
+    if angle == 0:
+        assert local_terms == r"\ddot q+q"
+        assert r"=e^{-t}" in kernel
+        assert r"\frac{1}{z+1}\,\widetilde\xi(z)" in force
+        return
+    if angle == 90:
+        assert local_terms == r"\ddot q+\dot q"
+        assert r"=\cos t" in kernel
+        assert force.endswith(r"=\widetilde\xi(z)")
+        return
+
+    c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+    numbers = re.compile(r"-?\d+(?:\.\d+)?")
+    assert_allclose(np.array(numbers.findall(local_terms), dtype=float), [s**2, c**2], rtol=5e-6)
+    # Read the actual rounded coefficients in the displayed single-source filter.
+    force_terms = force.replace("z^2", "Z").replace("(Z+1)", "P")
+    assert_allclose(np.array(numbers.findall(force_terms), dtype=float), [s, c, c**2, s**2], rtol=5e-6)
+
+    kernel_rhs = kernel.partition(r",\qquad")[0]
+    coefficients = np.array(numbers.findall(kernel_rhs), dtype=float)
+    t = np.array([0.0, 0.2, 1.0, 3.0, 10.0])
+    if angle == CRITICAL_DEG:
+        offset, rate, a, b = coefficients
+        shape = a + b * t
+    else:
+        offset, rate, a, w, b, w_sin, w_divisor = coefficients
+        if angle < CRITICAL_DEG:
+            assert r"\cosh" in kernel and r"\sinh" in kernel
+            shape = a * np.cosh(w * t) + b * np.sinh(w_sin * t) / w_divisor
+        else:
+            assert r"\cos\!" in kernel and r"\sin\!" in kernel
+            shape = a * np.cos(w * t) + b * np.sin(w_sin * t) / w_divisor
+    assert_allclose(offset + np.exp(rate * t) * shape, velocity_memory(t, angle), atol=2e-5)

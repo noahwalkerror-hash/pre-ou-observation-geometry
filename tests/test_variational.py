@@ -63,6 +63,22 @@ def test_kinetic_rotation_preserves_full_lagrangian(symbolic_model):
     assert_symbolic_zero(m["original_rotated"] - m["full"])
 
 
+def test_canonical_momenta_in_original_and_rotated_coordinates(symbolic_model):
+    m = symbolic_model
+    c, s, q, h, dq, dh = (m[key] for key in ("c", "s", "q", "h", "dq", "dh"))
+    dx, dy, y = sp.symbols("dx dy y")
+    kinetic_and_coupling = (dx**2 + dy**2) / 2 - y * dx
+    p, pi = [sp.diff(kinetic_and_coupling, velocity) for velocity in (dx, dy)]
+    assert (p, pi) == (dx - y, dy)
+    rho = sp.Matrix([sp.diff(m["full"], velocity) for velocity in (dq, dh)])
+    rotated_momenta = m["rotation"] * sp.Matrix([p, pi]).subs({
+        dx: c * dq - s * dh, dy: s * dq + c * dh, y: s * q + c * h,
+    })
+    assert_symbolic_zero(rho - rotated_momenta)
+    y_rotated = s * q + c * h
+    assert_symbolic_zero(rho - sp.Matrix([dq - c * y_rotated, dh + s * y_rotated]))
+
+
 def test_exact_total_derivative_identity(symbolic_model):
     m = symbolic_model
     derivative = m["time_derivative"](m["boundary"])

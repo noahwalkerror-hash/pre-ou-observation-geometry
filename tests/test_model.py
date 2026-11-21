@@ -257,6 +257,32 @@ def test_one_noise_source_and_effective_filter(theta):
         assert_allclose(noise_filter(z, theta), expected, atol=2e-15)
 
 
+@pytest.mark.parametrize("theta", [0, 18, CRITICAL_DEG, 45, 90])
+def test_total_gle_and_initial_preparation_match_original_equations(theta):
+    c, s = independent_trig(theta)
+    rotation_qh = np.array([[c, s], [-s, c]])
+    damping_xy = np.array([[0, -1], [1, 1]])
+    for z in (0.45, 1.1 + 0.7j):
+        d_xy = np.array([[z**2 + 1, -z], [z, z**2 + z]])
+        d_hh = z**2 + c**2 * z + s**2
+        d_qh = (s * c - 1) * z - s * c
+        d_hq = (s * c + 1) * z - s * c
+        gamma = -d_qh * d_hq / (z * d_hh)
+        for initial in [np.zeros(4), *np.eye(4)]:
+            xy0, velocity0 = initial[:2], initial[2:]
+            rhs_xy = [0, 1] + (z * np.eye(2) + damping_xy) @ xy0 + velocity0
+            q = (rotation_qh @ np.linalg.solve(d_xy, rhs_xy))[0]
+
+            q0, h0 = rotation_qh @ xy0
+            dq0, dh0 = rotation_qh @ velocity0
+            j_q = (z + s**2) * q0 + (s * c - 1) * h0 + dq0
+            j_h = (s * c + 1) * q0 + (z + c**2) * h0 + dh0
+            prep = j_q - (d_qh / d_hh) * j_h - (z + s**2 + gamma) * q0 - dq0
+            velocity = z * q - q0
+            gle_lhs = (z * velocity - dq0) + (s**2 + gamma) * velocity + c**2 * q
+            assert_allclose(gle_lhs, noise_filter(z, theta) + prep, rtol=2e-14, atol=2e-15)
+
+
 @pytest.mark.parametrize("theta", ANGLES)
 def test_lagrangian_rotation_and_total_derivative(theta):
     rng = np.random.default_rng(431)

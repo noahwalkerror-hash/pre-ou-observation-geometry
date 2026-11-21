@@ -15,7 +15,7 @@ INK = "#213047"
 def _style(fig: go.Figure, *, height: int = 340) -> go.Figure:
     fig.update_layout(
         template="plotly_white", height=height, margin=dict(l=40, r=20, t=30, b=45),
-        font=dict(family="Arial, sans-serif", color=INK, size=12),
+        font=dict(family="Georgia, Times New Roman, serif", color=INK, size=12),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(size=9)),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FAFCFF", hovermode="closest",
     )
